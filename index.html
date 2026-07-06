@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06080b">
+  <meta name="description" content="PWA-каркас для планирования тренировок на гипертрофию">
+  <title>Hypertrophy PWA</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/app/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/app/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <div class="app-shell">
+    <header class="topbar" data-hero-screen="today">
+      <div>
+        <p class="eyebrow">Hypertrophy Planner</p>
+        <h1 id="page-title">Сегодня</h1>
+      </div>
+      <div class="topbar-hero" aria-hidden="true">
+        <img
+          class="topbar-hero-image"
+          id="topbar-hero-image"
+          src="./icons/hero/hero-today.png%20.png"
+          alt=""
+          decoding="async"
+        >
+      </div>
+    </header>
+
+    <main class="screens">
+      <section class="screen is-active" data-tab="today" aria-labelledby="tab-today">
+        <article class="card card-hero" id="today-current-workout-card">
+          <div class="card-title-row">
+            <h2>Текущая тренировка</h2>
+            <span class="status-pill ok">Активна</span>
+          </div>
+          <p class="lead">Выберите нужный шаблон и сразу переходите к записи подходов на вкладке «Тренировка».</p>
+          <div class="line-item">
+            <span>Сейчас выбрано</span>
+            <strong id="today-current-workout">Грудь основная + Спина дополнительная + Бицепс</strong>
+          </div>
+          <p class="small" id="today-current-workout-note">Этот шаблон откроется на вкладке «Тренировка».</p>
+        </article>
+
+        <article class="card">
+          <div class="card-title-row">
+            <h3 id="today-cycle-heading">Активный цикл</h3>
+            <span class="status-pill low" id="today-cycle-status">Цикл не начат</span>
+          </div>
+          <div class="today-cycle-visual" id="today-cycle-visual" hidden>
+            <div class="today-cycle-visual-gauge-row">
+              <div class="today-cycle-visual-gauge" id="today-cycle-gauge-container"></div>
+              <div class="today-cycle-visual-info">
+                <div class="today-cycle-visual-program-name" id="today-cycle-visual-program-name"></div>
+                <div class="today-cycle-visual-meta" id="today-cycle-visual-meta"></div>
+                <div class="today-cycle-visual-meta" id="today-cycle-visual-completed"></div>
+              </div>
+            </div>
+            <div class="today-cycle-visual-planned" id="today-cycle-visual-planned">
+              <div class="today-cycle-visual-planned-label" id="today-cycle-visual-planned-label">Тренировка по плану:</div>
+              <div class="today-cycle-visual-planned-name" id="today-cycle-visual-planned-name"></div>
+            </div>
+          </div>
+          <p class="small today-cycle-program-active-name" id="today-cycle-program-name" hidden></p>
+          <p class="small" id="today-cycle-title" hidden></p>
+          <p class="small" id="today-cycle-primary" hidden></p>
+          <p class="small" id="today-cycle-secondary" hidden></p>
+          <p class="small" id="today-cycle-tertiary" hidden></p>
+          <div class="today-cycle-program-picker" id="today-cycle-program-picker">
+            <p class="small today-cycle-picker-label">Выбрать программу</p>
+            <button
+              class="history-toggle-btn today-cycle-program-toggle"
+              id="today-cycle-program-toggle-btn"
+              type="button"
+              aria-expanded="false"
+              aria-controls="today-cycle-program-options"
+            >
+              <span class="today-cycle-program-toggle-copy">
+                <span class="today-cycle-program-current" id="today-cycle-program-current">Программа 1</span>
+              </span>
+              <span class="today-cycle-program-chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="today-cycle-program-options" id="today-cycle-program-options" hidden></div>
+          </div>
+          <div class="today-cycle-length-picker" id="today-cycle-length-picker">
+            <p class="small today-cycle-picker-label" id="today-cycle-length-label">Выбрать цикл</p>
+            <div class="today-cycle-length-options">
+              <button class="library-filter-btn today-cycle-length-btn is-active" id="today-cycle-length-6-btn" type="button" aria-pressed="true">6 недель</button>
+              <button class="library-filter-btn today-cycle-length-btn" id="today-cycle-length-7-btn" type="button" aria-pressed="false">7 недель</button>
+              <button class="library-filter-btn today-cycle-length-btn" id="today-cycle-length-8-btn" type="button" aria-pressed="false">8 недель</button>
+            </div>
+          </div>
+          <div class="today-template-actions">
+            <button class="cta-button cta-button-blue" id="today-cycle-start-btn" type="button">Начать цикл</button>
+            <button class="secondary-action-btn" id="today-cycle-open-next-btn" type="button" hidden>Открыть тренировку</button>
+            <button class="secondary-action-btn" id="today-cycle-reset-btn" type="button" hidden>Сбросить цикл</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-title-row">
+            <h3>Выбор тренировки</h3>
+            <span class="badge badge-blue" id="today-template-count-badge">4 шаблона</span>
+          </div>
+          <ul class="muscle-list today-template-list" id="today-template-list">
+            <li class="muscle-row today-template-row is-active-template-row">
+              <div class="muscle-top">
+                <strong class="muscle-name">Грудь основная + Спина дополнительная + Бицепс</strong>
+                <span class="status-pill ok">Выбран</span>
+              </div>
+              <div class="today-template-actions">
+                <button class="secondary-action-btn today-template-select-btn is-active-template" data-select-template-id="chest-back-biceps" type="button">
+                  Выбран
+                </button>
+              </div>
+            </li>
+            <li class="muscle-row today-template-row">
+              <div class="muscle-top">
+                <strong class="muscle-name">Ноги + Плечи</strong>
+                <span class="status-pill ok">Доступен</span>
+              </div>
+              <div class="today-template-actions">
+                <button class="secondary-action-btn today-template-select-btn" data-select-template-id="legs-shoulders" type="button">
+                  Выбрать
+                </button>
+              </div>
+            </li>
+            <li class="muscle-row today-template-row">
+              <div class="muscle-top">
+                <strong class="muscle-name">Спина основная + Грудь дополнительная + Трицепс</strong>
+                <span class="status-pill ok">Доступен</span>
+              </div>
+              <div class="today-template-actions">
+                <button class="secondary-action-btn today-template-select-btn" data-select-template-id="back-chest-triceps" type="button">
+                  Выбрать
+                </button>
+              </div>
+            </li>
+            <li class="muscle-row today-template-row">
+              <div class="muscle-top">
+                <strong class="muscle-name">Руки + Средняя / Задняя дельта</strong>
+                <span class="status-pill ok">Доступен</span>
+              </div>
+              <div class="today-template-actions">
+                <button class="secondary-action-btn today-template-select-btn" data-select-template-id="arms-side-rear-delt" type="button">
+                  Выбрать
+                </button>
+              </div>
+            </li>
+          </ul>
+        </article>
+
+        <button class="cta-button" id="today-go-workout-btn" type="button">Перейти к тренировке</button>
+      </section>
+
+      <section class="screen" data-tab="workout" aria-labelledby="tab-workout">
+        <article class="card workout-session-card">
+          <div class="card-title-row">
+            <h2 id="workout-name">Грудь основная + Спина дополнительная + Бицепс</h2>
+            <span class="status-pill ok workout-status" id="workout-status">В процессе</span>
+          </div>
+          <p class="small" id="workout-template-note">Тестовая сессия для первого функционального слоя экрана тренировки.</p>
+        </article>
+
+        <div class="exercise-cards" id="exercise-cards"></div>
+
+        <article class="card workout-summary-card">
+          <h3>Сводка текущей тренировки</h3>
+          <ul class="workout-summary-list">
+            <li>
+              <span>Выполнено подходов</span>
+              <strong id="summary-total-sets">0 / 0</strong>
+            </li>
+            <li>
+              <span>Осталось по плану</span>
+              <strong id="summary-remaining-sets">0</strong>
+            </li>
+          </ul>
+          <p class="small workout-summary-subtitle">По мышцам</p>
+          <ul class="workout-summary-list" id="summary-muscle-direct-list">
+            <li>
+              <span>Прямые рабочие подходы по мышцам</span>
+              <strong>0 / 0</strong>
+            </li>
+          </ul>
+        </article>
+
+        <div class="workout-action-stack">
+          <button class="cta-button cta-button-blue" id="complete-workout-btn" type="button">Завершить тренировку</button>
+          <button class="secondary-action-btn" id="clear-workout-btn" type="button">Сбросить текущую тренировку</button>
+          <p class="small library-feedback workout-action-feedback" id="workout-action-feedback" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="screen" data-tab="progress" aria-labelledby="tab-progress">
+        <article class="card progress-cycle-card progress-monitor-card">
+          <span class="status-pill low" id="progress-cycle-status" hidden>Не запущен</span>
+          <span hidden>Текущий цикл</span>
+          <span hidden>Силовой прогресс</span>
+          <p class="progress-cycle-line" id="progress-cycle-completed" hidden>Активный цикл не запущен</p>
+          <strong id="progress-cycle-next" hidden>—</strong>
+
+          <div class="progress-monitor-switch" role="group" aria-label="Режим отображения прогресса">
+            <button class="secondary-action-btn progress-monitor-switch-btn is-active" id="progress-monitor-view-cycle-btn" data-progress-monitor-view="cycle" type="button" aria-pressed="true">За цикл</button>
+            <button class="secondary-action-btn progress-monitor-switch-btn" id="progress-monitor-view-block-btn" data-progress-monitor-view="block" type="button" aria-pressed="false">Текущий блок</button>
+          </div>
+
+          <div class="progress-monitor-gauge-panel" aria-live="polite">
+            <span class="progress-monitor-gauge-container" id="progress-monitor-gauge-container"></span>
+          </div>
+
+          <button class="progress-window-toggle progress-cycle-execution-toggle" id="progress-cycle-execution-toggle-btn" type="button" aria-expanded="false" aria-controls="progress-cycle-execution-content">
+            <span>Выполнение цикла</span>
+            <strong id="progress-cycle-execution-toggle-label">Развернуть ▼</strong>
+          </button>
+          <div class="progress-window-content progress-cycle-execution-content" id="progress-cycle-execution-content" hidden>
+            <p class="small progress-cycle-execution-note" id="progress-cycle-execution-note">Начните активный цикл, чтобы видеть выполнение цикла.</p>
+            <ul class="progress-cycle-execution-list" id="progress-cycle-execution-list"></ul>
+          </div>
+
+          <div class="progress-monitor-strength-panel">
+            <div class="progress-monitor-strength-head">
+              <span id="progress-monitor-strength-title">Силовой прогресс</span>
+              <strong id="progress-strength-summary-badge">0 / 0</strong>
+            </div>
+            <p class="small progress-strength-monitor-note" id="progress-strength-summary-note">Начните цикл, чтобы видеть силовой прогресс.</p>
+            <div class="progress-strength-metric-list progress-monitor-strength-list" id="progress-strength-metric-list"></div>
+            <div class="progress-strength-metric-details" id="progress-strength-metric-details" hidden>
+              <div class="card-title-row progress-strength-metric-details-header">
+                <h4 id="progress-strength-metric-details-title">Быстрая расшифровка</h4>
+                <button class="secondary-action-btn" id="progress-strength-metric-close-btn" type="button">Скрыть</button>
+              </div>
+              <p class="small progress-strength-note" id="progress-strength-metric-details-note"></p>
+              <div class="progress-strength-metric-details-list" id="progress-strength-metric-details-list"></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" id="progress-muscle-control-card" hidden>
+          <div class="card-title-row progress-section-title">
+            <h3>Контроль мышц</h3>
+          </div>
+          <p class="progress-control-status" id="progress-muscle-control-status">Недостаточно истории для контроля</p>
+          <ul class="progress-muscle-control-list" id="progress-muscle-control-list" hidden></ul>
+        </article>
+
+        <article class="card">
+          <button class="progress-window-toggle" id="progress-window-toggle-btn" type="button" aria-expanded="false" aria-controls="progress-window-content">
+            <span>Детали по мышцам</span>
+            <strong id="progress-window-toggle-label">Развернуть ▼</strong>
+          </button>
+          <div class="progress-window-content" id="progress-window-content" hidden>
+            <ul class="muscle-list progress-muscle-list" id="progress-muscle-list"></ul>
+          </div>
+        </article>
+
+        <article class="card progress-strength-legacy-card" data-progress-strength-details-card="true">
+          <button class="progress-window-toggle progress-strength-details-toggle" id="progress-strength-details-toggle-btn" type="button" aria-expanded="false" aria-controls="progress-strength-details-content">
+            <span>Силовая динамика</span>
+            <strong id="progress-strength-details-toggle-label">Развернуть ▼</strong>
+          </button>
+          <div class="progress-window-content" id="progress-strength-details-content" hidden>
+            <p class="small progress-strength-note" id="progress-strength-note">Начните активный цикл, чтобы видеть динамику по упражнениям текущего цикла.</p>
+            <div class="progress-strength-list" id="progress-strength-list"></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="screen" data-tab="menu" data-title="Меню" aria-labelledby="tab-menu">
+        <article class="card">
+          <div class="menu-nav-list">
+            <button class="secondary-action-btn menu-nav-btn" id="menu-history-btn" data-menu-open-target="history" type="button">История</button>
+            <button class="secondary-action-btn menu-nav-btn" id="menu-library-btn" data-menu-open-target="library" type="button">Библиотека</button>
+            <button class="secondary-action-btn menu-nav-btn" id="menu-export-btn" type="button">Экспорт данных</button>
+            <button class="secondary-action-btn menu-nav-btn" id="menu-import-btn" type="button">Импорт данных</button>
+            <button class="secondary-action-btn menu-nav-btn" id="menu-ai-analysis-export-btn" type="button">Экспорт для ИИ-анализа</button>
+            <button class="secondary-action-btn menu-nav-btn" id="menu-ai-planning-export-btn" type="button">Экспорт AI-планирования</button>
+            <button class="secondary-action-btn menu-nav-btn" id="menu-ai-program-import-btn" type="button">Импорт AI-программы</button>
+          </div>
+          <input id="menu-import-input" type="file" accept=".json,application/json" hidden />
+          <input id="menu-ai-program-import-input" type="file" accept=".json,application/json" hidden />
+          <div id="dev-demo-root" hidden></div>
+        </article>
+      </section>
+
+      <section class="screen" data-tab="history" data-title="История" aria-labelledby="tab-menu">
+        <article class="card">
+          <div class="card-title-row">
+            <h3>История тренировок</h3>
+            <span class="badge badge-blue" id="history-count">0</span>
+          </div>
+          <p class="small" id="history-note">История тренировок пока пустая. Завершите первую тренировку, чтобы увидеть её здесь.</p>
+
+          <h3>Фильтр по типу тренировки</h3>
+          <div class="history-filter-row" id="history-filter-row"></div>
+          <div class="muscle-list progress-history-list" id="history-list"></div>
+          <button class="secondary-action-btn history-load-more-btn" id="history-load-more-btn" type="button" hidden>Показать ещё</button>
+        </article>
+      </section>
+
+      <section class="screen" data-tab="library" data-title="Библиотека" aria-labelledby="tab-menu">
+        <article class="card">
+          <h2>Библиотека упражнений</h2>
+
+          <label class="library-search-field" for="library-search-input">
+            <span>Поиск упражнения</span>
+            <input id="library-search-input" type="search" placeholder="Например, жим гантелей" autocomplete="off">
+          </label>
+
+          <h3>Фильтр по мышечной группе</h3>
+          <div class="library-filter-row" id="library-filter-row"></div>
+
+          <div class="library-subfilter-block" id="library-subgroup-filter-block" hidden>
+            <h3>Акцент</h3>
+            <div class="library-filter-row" id="library-subgroup-filter-row"></div>
+          </div>
+
+          <p class="small library-result-count" id="library-result-count"></p>
+          <p class="small library-feedback" id="library-feedback" aria-live="polite"></p>
+        </article>
+
+        <div class="library-list" id="library-list"></div>
+        <article class="card library-note-card">
+          <p>В тренировке упражнение лучше менять через слот: приложение покажет только подходящие аналоги по роли и движению.</p>
+        </article>
+      </section>
+    </main>
+
+    <section class="modal-backdrop is-hidden" id="set-modal" aria-hidden="true" aria-labelledby="set-modal-title">
+      <div class="modal-panel" role="dialog" aria-modal="true">
+        <div class="card-title-row">
+          <h2 id="set-modal-title">Новый подход</h2>
+          <button class="modal-close-btn" id="close-set-modal-btn" type="button" aria-label="Закрыть окно">Закрыть</button>
+        </div>
+
+        <form class="set-form" id="set-form">
+          <label class="set-form-field">
+            <span>Вес, кг</span>
+            <input id="set-weight" name="weight" type="number" inputmode="decimal" min="0" step="0.5" required>
+          </label>
+
+          <label class="set-form-field">
+            <span>Повторы</span>
+            <input id="set-reps" name="reps" type="number" inputmode="numeric" min="1" step="1" required>
+          </label>
+
+          <button class="cta-button cta-button-blue modal-submit-btn" id="set-submit-btn" type="submit">Сохранить подход</button>
+        </form>
+      </div>
+    </section>
+
+    <nav class="tabbar" aria-label="Основная навигация">
+      <button class="tab-btn is-active" id="tab-today" data-tab-target="today" data-title="Сегодня" type="button">
+        <span class="tab-icon" aria-hidden="true">◉</span>
+        <span>Сегодня</span>
+      </button>
+      <button class="tab-btn" id="tab-workout" data-tab-target="workout" data-title="Тренировка" type="button">
+        <span class="tab-icon" aria-hidden="true">▣</span>
+        <span>Тренировка</span>
+      </button>
+      <button class="tab-btn" id="tab-progress" data-tab-target="progress" data-title="Прогресс" type="button">
+        <span class="tab-icon" aria-hidden="true">▦</span>
+        <span>Прогресс</span>
+      </button>
+      <button class="tab-btn" id="tab-menu" data-tab-target="menu" data-title="Меню" type="button">
+        <span class="tab-icon" aria-hidden="true">☰</span>
+        <span>Меню</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="utils-format.js" defer></script>
+  <script src="storage-utils.js" defer></script>
+  <script src="app-config.js" defer></script>
+  <script src="exercise-library.js" defer></script>
+  <script src="training-programs.js" defer></script>
+  <script src="today-utils.js" defer></script>
+  <script src="user-training-programs.js" defer></script>
+  <script src="ai-program-import.js" defer></script>
+  <script src="ai-planning-export.js" defer></script>
+  <script src="active-cycle-utils.js" defer></script>
+  <script src="library-utils.js" defer></script>
+  <script src="progress-analytics.js" defer></script>
+  <script src="history-utils.js" defer></script>
+  <script src="workout-state-utils.js" defer></script>
+  <script src="reference-analytics.js" defer></script>
+  <script src="active-cycle-analytics.js" defer></script>
+  <script src="ai-export.js" defer></script>
+  <script src="dev-demo.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
