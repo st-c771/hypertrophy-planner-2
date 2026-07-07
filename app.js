@@ -4403,14 +4403,8 @@ function renderExerciseCards() {
                 <span>Диапазон повторений</span>
                 <strong>${escapeHtml(exerciseData.repRange)}</strong>
               </div>
-              <div class="line-item">
-                <span>Рекомендованный отдых</span>
-                <strong>${escapeHtml(exerciseData.rest)}</strong>
-              </div>
               ${exerciseReferenceHtml}
             </div>
-
-            <p class="workout-tip">${escapeHtml(exerciseData.hint)}</p>
 
             ${
               canReplaceExercise
@@ -4436,7 +4430,7 @@ function renderExerciseCards() {
               ${
                 canDeleteExercise
                   ? `<button class="secondary-action-btn workout-delete-exercise-btn" data-delete-workout-exercise-id="${escapeAttr(exercise.id)}" type="button">Удалить упражнение</button>`
-                  : '<p class="small slot-lock-note">Слот закреплён: упражнение меняется через кнопку “Заменить упражнение”.</p>'
+                  : ""
               }
             </div>
           </div>

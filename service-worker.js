@@ -1,4 +1,4 @@
-const CACHE_NAME = "hypertrophy-pwa-v35";
+const CACHE_NAME = "hypertrophy-pwa-v36";
 const CORE_ASSETS = [
   "./",
   "./index.html",
