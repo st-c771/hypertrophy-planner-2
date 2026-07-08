@@ -230,6 +230,11 @@ function getComparableReferenceEntries(entries) {
   return fullWorkingEntries.length > 0 ? fullWorkingEntries : workingEntries;
 }
 
+function getBestDisplayReferenceEntry(entries) {
+  const displayEntries = Array.isArray(entries) ? entries : [];
+  return displayEntries.length > 0 ? [...displayEntries].sort(compareWorkingProfileEntries)[0] : null;
+}
+
 function getExerciseReferenceAnalytics(context, cycle = activeCycle, source = completedWorkouts) {
   const bounds = getRepRangeBounds(getStringValue(context && context.repRange, "8-12"));
 
@@ -239,10 +244,14 @@ function getExerciseReferenceAnalytics(context, cycle = activeCycle, source = co
       bounds,
       message: "Начните цикл, чтобы видеть прошлые результаты.",
       entries: [],
+      displayEntries: [],
       comparableEntries: [],
       previousEntry: null,
       bestEntry: null,
       startEntry: null,
+      firstDisplayEntry: null,
+      previousDisplayEntry: null,
+      bestDisplayEntry: null,
       previousText: "данных нет",
       bestText: "Недостаточно рабочего профиля для сравнения",
       startText: "Недостаточно рабочего профиля для сравнения",
@@ -252,9 +261,14 @@ function getExerciseReferenceAnalytics(context, cycle = activeCycle, source = co
 
   const entries = getExerciseReferenceEntriesForContext(context, source);
   const previousEntry = entries.length > 0 ? [...entries].sort((left, right) => right.timestamp - left.timestamp)[0] : null;
+  const firstDisplayEntry = entries.length > 0 ? [...entries].sort((left, right) => left.timestamp - right.timestamp)[0] : null;
+  const bestDisplayEntry = getBestDisplayReferenceEntry(entries);
   const comparableEntries = getComparableReferenceEntries(entries);
-  const bestEntry = comparableEntries.length > 0 ? [...comparableEntries].sort(compareWorkingProfileEntries)[0] : null;
-  const startEntry = comparableEntries.length > 0 ? [...comparableEntries].sort((left, right) => left.timestamp - right.timestamp)[0] : null;
+  const hasComparableBaseline = comparableEntries.length >= 2;
+  const bestComparableEntry = comparableEntries.length > 0 ? [...comparableEntries].sort(compareWorkingProfileEntries)[0] : null;
+  const startComparableEntry = comparableEntries.length > 0 ? [...comparableEntries].sort((left, right) => left.timestamp - right.timestamp)[0] : null;
+  const bestEntry = hasComparableBaseline ? bestComparableEntry : bestDisplayEntry;
+  const startEntry = hasComparableBaseline ? startComparableEntry : firstDisplayEntry;
   const taskBounds = previousEntry && previousEntry.analysis && previousEntry.analysis.bounds ? previousEntry.analysis.bounds : bounds;
 
   return {
@@ -262,10 +276,16 @@ function getExerciseReferenceAnalytics(context, cycle = activeCycle, source = co
     bounds,
     message: entries.length === 0 ? "Прошлых данных пока нет" : "",
     entries,
+    displayEntries: entries,
     comparableEntries,
     previousEntry,
     bestEntry,
     startEntry,
+    firstDisplayEntry,
+    previousDisplayEntry: previousEntry,
+    bestDisplayEntry,
+    bestComparableEntry,
+    startComparableEntry,
     previousText: previousEntry ? previousEntry.profile : "данных нет",
     bestText: bestEntry ? bestEntry.profile : "Недостаточно рабочего профиля для сравнения",
     startText: startEntry ? startEntry.profile : "Недостаточно рабочего профиля для сравнения",

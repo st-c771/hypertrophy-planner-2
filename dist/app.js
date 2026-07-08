@@ -973,8 +973,7 @@ function getStrengthProgressRepsText(analytics) {
 }
 
 function getStrengthProgressCategoryId(analytics) {
-  const hasBaseline = Boolean(analytics && analytics.startEntry && analytics.bestEntry);
-  if (!hasBaseline) {
+  if (!hasComparableStrengthProgressBaseline(analytics)) {
     return "insufficient_data";
   }
 

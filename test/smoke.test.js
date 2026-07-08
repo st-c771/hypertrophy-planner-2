@@ -5422,11 +5422,183 @@ test("strength progress keeps previous and task from one heavy profile but compa
 
   assert.equal(bench.categoryId, "insufficient_data");
   assert.equal(bench.previousText, "90×5 / 90×3 / 90×3");
-  assert.equal(bench.startText, "Недостаточно рабочего профиля для сравнения");
-  assert.equal(bench.bestText, "Недостаточно рабочего профиля для сравнения");
+  assert.equal(bench.startText, "90×5 / 90×3 / 90×3");
+  assert.equal(bench.bestText, "90×5 / 90×3 / 90×3");
   assert.equal(bench.weightProgressText, "Прогресс веса: недостаточно данных");
   assert.equal(bench.repsProgressText, "Прогресс по повторам: недостаточно данных");
   assert.equal(bench.taskText, "закрепи или снизь вес, верни подходы в рабочий диапазон.");
+});
+
+test("strength progress uses display profiles for start previous and best until two comparable profiles exist", () => {
+  const storage = createStorage();
+  const cycle = createTestActiveCycle();
+  storage.setItem("hypertrophy_pwa_active_cycle_v1", JSON.stringify(cycle));
+  storage.setItem(
+    "hypertrophy_pwa_completed_workouts_v1",
+    JSON.stringify([
+      createProgressExerciseCompletedWorkout({
+        cycle,
+        slotId: "chest-main-press",
+        selectedExerciseId: "barbell-bench-press",
+        exerciseName: "Жим штанги лёжа на горизонтальной скамье",
+        plannedSets: 3,
+        completedAt: "2026-06-01T10:00:00.000Z",
+        sets: [
+          { setNumber: 1, weight: 90, reps: 5 },
+          { setNumber: 2, weight: 90, reps: 3 },
+          { setNumber: 3, weight: 90, reps: 3 }
+        ]
+      }),
+      createProgressExerciseCompletedWorkout({
+        cycle,
+        slotId: "chest-main-press",
+        selectedExerciseId: "barbell-bench-press",
+        exerciseName: "Жим штанги лёжа на горизонтальной скамье",
+        plannedSets: 3,
+        completedAt: "2026-06-05T10:00:00.000Z",
+        sets: [
+          { setNumber: 1, weight: 92.5, reps: 5 },
+          { setNumber: 2, weight: 92.5, reps: 3 },
+          { setNumber: 3, weight: 92.5, reps: 3 }
+        ]
+      })
+    ])
+  );
+
+  const run = bootApp(storage);
+  const dev = run.context.window.__workoutDev;
+  const chestTemplate = dev
+    .getProgressOverview()
+    .strengthProgress.items.find((item) => item.templateId === "chest-back-biceps");
+  const bench = chestTemplate.exercises.find((item) => item.selectedExerciseId === "barbell-bench-press");
+
+  assert.equal(bench.categoryId, "insufficient_data");
+  assert.equal(bench.startText, "90×5 / 90×3 / 90×3");
+  assert.equal(bench.previousText, "92.5×5 / 92.5×3 / 92.5×3");
+  assert.equal(bench.bestText, "92.5×5 / 92.5×3 / 92.5×3");
+  assert.equal(bench.weightProgressText, "Прогресс веса: недостаточно данных");
+  assert.equal(bench.repsProgressText, "Прогресс по повторам: недостаточно данных");
+  assert.notEqual(bench.bestText, "Недостаточно рабочего профиля для сравнения");
+});
+
+test("strength progress stays in display mode when first profile is heavy and only one comparable profile exists", () => {
+  const storage = createStorage();
+  const cycle = createTestActiveCycle();
+  storage.setItem("hypertrophy_pwa_active_cycle_v1", JSON.stringify(cycle));
+  storage.setItem(
+    "hypertrophy_pwa_completed_workouts_v1",
+    JSON.stringify([
+      createProgressExerciseCompletedWorkout({
+        cycle,
+        slotId: "chest-upper-press",
+        selectedExerciseId: "incline-dumbbell-press",
+        exerciseName: "Жим гантелей на наклонной скамье",
+        plannedSets: 4,
+        completedAt: "2026-06-01T10:00:00.000Z",
+        sets: [
+          { setNumber: 1, weight: 56, reps: 15 },
+          { setNumber: 2, weight: 56, reps: 12 },
+          { setNumber: 3, weight: 56, reps: 11 },
+          { setNumber: 4, weight: 56, reps: 9 }
+        ]
+      }),
+      createProgressExerciseCompletedWorkout({
+        cycle,
+        slotId: "chest-upper-press",
+        selectedExerciseId: "incline-dumbbell-press",
+        exerciseName: "Жим гантелей на наклонной скамье",
+        plannedSets: 4,
+        completedAt: "2026-06-05T10:00:00.000Z",
+        sets: [
+          { setNumber: 1, weight: 50, reps: 10 },
+          { setNumber: 2, weight: 50, reps: 9 },
+          { setNumber: 3, weight: 50, reps: 8 },
+          { setNumber: 4, weight: 50, reps: 7 }
+        ]
+      })
+    ])
+  );
+
+  const run = bootApp(storage);
+  const dev = run.context.window.__workoutDev;
+  const chestTemplate = dev
+    .getProgressOverview()
+    .strengthProgress.items.find((item) => item.templateId === "chest-back-biceps");
+  const incline = chestTemplate.exercises.find((item) => item.selectedExerciseId === "incline-dumbbell-press");
+
+  assert.equal(incline.categoryId, "insufficient_data");
+  assert.equal(incline.startText, "56×15 / 56×12 / 56×11 / 56×9");
+  assert.equal(incline.previousText, "50×10 / 50×9 / 50×8 / 50×7");
+  assert.equal(incline.bestText, "56×15 / 56×12 / 56×11 / 56×9");
+  assert.equal(incline.weightProgressText, "Прогресс веса: недостаточно данных");
+  assert.equal(incline.repsProgressText, "Прогресс по повторам: недостаточно данных");
+});
+
+test("strength progress switches to comparable analytics after two comparable profiles and keeps previous as latest display", () => {
+  const storage = createStorage();
+  const cycle = createTestActiveCycle();
+  storage.setItem("hypertrophy_pwa_active_cycle_v1", JSON.stringify(cycle));
+  storage.setItem(
+    "hypertrophy_pwa_completed_workouts_v1",
+    JSON.stringify([
+      createProgressExerciseCompletedWorkout({
+        cycle,
+        slotId: "chest-upper-press",
+        selectedExerciseId: "incline-dumbbell-press",
+        exerciseName: "Жим гантелей на наклонной скамье",
+        plannedSets: 4,
+        completedAt: "2026-06-01T10:00:00.000Z",
+        sets: [
+          { setNumber: 1, weight: 56, reps: 15 },
+          { setNumber: 2, weight: 56, reps: 12 },
+          { setNumber: 3, weight: 56, reps: 11 },
+          { setNumber: 4, weight: 56, reps: 9 }
+        ]
+      }),
+      createProgressExerciseCompletedWorkout({
+        cycle,
+        slotId: "chest-upper-press",
+        selectedExerciseId: "incline-dumbbell-press",
+        exerciseName: "Жим гантелей на наклонной скамье",
+        plannedSets: 4,
+        completedAt: "2026-06-05T10:00:00.000Z",
+        sets: [
+          { setNumber: 1, weight: 50, reps: 10 },
+          { setNumber: 2, weight: 50, reps: 9 },
+          { setNumber: 3, weight: 50, reps: 8 },
+          { setNumber: 4, weight: 50, reps: 7 }
+        ]
+      }),
+      createProgressExerciseCompletedWorkout({
+        cycle,
+        slotId: "chest-upper-press",
+        selectedExerciseId: "incline-dumbbell-press",
+        exerciseName: "Жим гантелей на наклонной скамье",
+        plannedSets: 4,
+        completedAt: "2026-06-09T10:00:00.000Z",
+        sets: [
+          { setNumber: 1, weight: 52.5, reps: 10 },
+          { setNumber: 2, weight: 52.5, reps: 9 },
+          { setNumber: 3, weight: 52.5, reps: 8 },
+          { setNumber: 4, weight: 52.5, reps: 7 }
+        ]
+      })
+    ])
+  );
+
+  const run = bootApp(storage);
+  const dev = run.context.window.__workoutDev;
+  const chestTemplate = dev
+    .getProgressOverview()
+    .strengthProgress.items.find((item) => item.templateId === "chest-back-biceps");
+  const incline = chestTemplate.exercises.find((item) => item.selectedExerciseId === "incline-dumbbell-press");
+
+  assert.equal(incline.categoryId, "weight_up");
+  assert.equal(incline.startText, "50×10 / 50×9 / 50×8 / 50×7");
+  assert.equal(incline.previousText, "52.5×10 / 52.5×9 / 52.5×8 / 52.5×7");
+  assert.equal(incline.bestText, "52.5×10 / 52.5×9 / 52.5×8 / 52.5×7");
+  assert.equal(incline.weightProgressText, "Прогресс веса: 1 повышение · 50 → 52.5 кг");
+  assert.equal(incline.repsProgressText, "Прогресс по повторам: без отдельного роста повторов");
 });
 
 test("strength progress summarizes categories by slot and keeps task text synced with exercise reference logic", () => {
@@ -5559,9 +5731,9 @@ test("strength progress summarizes categories by slot and keeps task text synced
 
   assert.equal(summary.weight_up, 1);
   assert.equal(summary.reps_up, 1);
-  assert.equal(summary.failed_weight_attempt, 1);
+  assert.equal(summary.failed_weight_attempt, 0);
   assert.equal(summary.no_clear_progress, 1);
-  assert.equal(summary.insufficient_data, 2);
+  assert.equal(summary.insufficient_data, 3);
 
   const failedFly = chestTemplate.exercises.find((item) => item.exerciseName === "Сведение рук в кроссовере снизу вверх");
   const repsBench = chestTemplate.exercises.find((item) => item.exerciseName === "Жим штанги лёжа на горизонтальной скамье");
@@ -5575,7 +5747,10 @@ test("strength progress summarizes categories by slot and keeps task text synced
   assert.equal(repsBench.categoryId, "reps_up");
   assert.equal(repsBench.repsProgressText, "Прогресс по повторам: +4 повторов при том же весе");
 
-  assert.equal(failedFly.categoryId, "failed_weight_attempt");
+  assert.equal(failedFly.categoryId, "insufficient_data");
+  assert.equal(failedFly.startText, "20×14 / 20×13 / 20×12");
+  assert.equal(failedFly.previousText, "22.5×11 / 22.5×7 / 22.5×6");
+  assert.equal(failedFly.bestText, "22.5×11 / 22.5×7 / 22.5×6");
   assert.equal(failedFly.weightProgressText, "Прогресс веса: недостаточно данных");
   assert.equal(failedFly.repsProgressText, "Прогресс по повторам: недостаточно данных");
   assert.equal(failedFly.taskText, "закрепи или снизь вес, верни подходы в рабочий диапазон.");
@@ -5636,12 +5811,11 @@ test("strength progress summarizes categories by slot and keeps task text synced
   const insufficientIndex = html.indexOf("Недостаточно данных");
   assert.ok(weightIndex !== -1);
   assert.ok(repsIndex !== -1);
-  assert.ok(failedIndex !== -1);
+  assert.equal(failedIndex, -1);
   assert.ok(noClearIndex !== -1);
   assert.ok(insufficientIndex !== -1);
   assert.ok(weightIndex < repsIndex);
-  assert.ok(repsIndex < failedIndex);
-  assert.ok(failedIndex < noClearIndex);
+  assert.ok(repsIndex < noClearIndex);
   assert.ok(noClearIndex < insufficientIndex);
 
   const strengthArchiveTitle = run.byId["#progress-strength-details-toggle-btn"].querySelector("span");
@@ -5836,7 +6010,7 @@ test("strength progress keeps weight_up when latest heavier attempt failed after
   assert.match(html, /Последняя попытка[\s\S]*34 кг не закрепились/);
 });
 
-test("strength progress keeps failed_weight_attempt when heavier attempt failed without established weight growth", () => {
+test("strength progress keeps failed_weight_attempt when heavier attempt failed after comparable baseline without growth", () => {
   const storage = createStorage();
   const cycle = createTestActiveCycle();
   storage.setItem("hypertrophy_pwa_active_cycle_v1", JSON.stringify(cycle));
@@ -5850,6 +6024,20 @@ test("strength progress keeps failed_weight_attempt when heavier attempt failed 
         exerciseName: "Жим гантелей на наклонной скамье",
         plannedSets: 4,
         completedAt: "2026-06-01T10:00:00.000Z",
+        sets: [
+          { setNumber: 1, weight: 30, reps: 9 },
+          { setNumber: 2, weight: 30, reps: 8 },
+          { setNumber: 3, weight: 30, reps: 8 },
+          { setNumber: 4, weight: 30, reps: 8 }
+        ]
+      }),
+      createProgressExerciseCompletedWorkout({
+        cycle,
+        slotId: "chest-upper-press",
+        selectedExerciseId: "incline-dumbbell-press",
+        exerciseName: "Жим гантелей на наклонной скамье",
+        plannedSets: 4,
+        completedAt: "2026-06-04T10:00:00.000Z",
         sets: [
           { setNumber: 1, weight: 30, reps: 9 },
           { setNumber: 2, weight: 30, reps: 8 },
@@ -5882,8 +6070,8 @@ test("strength progress keeps failed_weight_attempt when heavier attempt failed 
 
   assert.equal(incline.categoryId, "failed_weight_attempt");
   assert.equal(incline.categoryLabel, "Попытка веса не закрепилась");
-  assert.equal(incline.weightProgressText, "Прогресс веса: недостаточно данных");
-  assert.equal(incline.repsProgressText, "Прогресс по повторам: недостаточно данных");
+  assert.equal(incline.weightProgressText, "Прогресс веса: попытка повышения веса не закрепилась");
+  assert.equal(incline.repsProgressText, "Прогресс по повторам: без роста повторов");
   assert.equal(incline.failedAttemptText, "");
 });
 
@@ -8822,7 +9010,7 @@ test("exercise reference classifies first set above range as light and suggests 
   const html = run.byId["#exercise-cards"].innerHTML;
 
   assert.match(html, /Предыдущий раз · 03\.06[\s\S]*30×11 \/ 30×9 \/ 30×8/);
-  assert.match(html, /Лучший рабочий профиль[\s\S]*Недостаточно рабочего профиля для сравнения/);
+  assert.match(html, /Лучший рабочий профиль[\s\S]*30×11 \/ 30×9 \/ 30×8/);
   assert.match(html, /Текущая задача[\s\S]*можно попробовать небольшой шаг вверх/);
 });
 
@@ -8850,7 +9038,7 @@ test("exercise reference classifies two sets below range as heavy and suggests l
   const html = run.byId["#exercise-cards"].innerHTML;
 
   assert.match(html, /Предыдущий раз · 03\.06[\s\S]*50×6 \/ 50×4 \/ 50×4/);
-  assert.match(html, /Лучший рабочий профиль[\s\S]*Недостаточно рабочего профиля для сравнения/);
+  assert.match(html, /Лучший рабочий профиль[\s\S]*50×6 \/ 50×4 \/ 50×4/);
   assert.match(html, /Текущая задача[\s\S]*закрепи или снизь вес/);
 });
 
@@ -9207,6 +9395,17 @@ test("exercise reference best prefers full profiles over incomplete heavier prof
       createCompletedWorkoutRecord({
         id: "full-lighter",
         completedAt: "2026-06-01T10:00:00.000Z",
+        ...reference,
+        sets: [
+          { setNumber: 1, weight: 30, reps: 10 },
+          { setNumber: 2, weight: 30, reps: 10 },
+          { setNumber: 3, weight: 30, reps: 10 },
+          { setNumber: 4, weight: 30, reps: 10 }
+        ]
+      }),
+      createCompletedWorkoutRecord({
+        id: "full-lighter-repeat",
+        completedAt: "2026-06-02T10:00:00.000Z",
         ...reference,
         sets: [
           { setNumber: 1, weight: 30, reps: 10 },
