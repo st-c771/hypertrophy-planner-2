@@ -1,4 +1,27 @@
 # PROJECT_STATUS.md
+## 121. Синхронизация сравнительных строк силового прогресса
+
+Что изменено:
+* в `Силовом прогрессе` строки `Прогресс веса` и `Прогресс по повторам` теперь требуют минимум два сопоставимых comparable-профиля;
+* при одном рабочем профиле эти строки показывают существующее состояние `недостаточно данных`, а не `без роста веса` / `без роста повторов`;
+* `Текущая задача` не менялась: она по-прежнему может считаться от одного последнего профиля;
+* сценарии одного working-профиля, одного heavy/non-working-профиля, первого completed workout в цикле и двух comparable-профилей закреплены smoke-тестами;
+* `service-worker.js` поднят до `hypertrophy-pwa-v37`, чтобы опубликованная PWA получила обновлённый `app.js` после сборки.
+
+Что специально не менялось:
+* `completedWorkouts` schema, storage keys, export/import, `activeCycle`, `plannedSets`, `exerciseLibrary`, названия упражнений, replacement logic, `Ориентир` и current task logic не менялись;
+* визуальный дизайн, CSS-классы, порядок блоков и список service worker assets не менялись.
+
+Проверки:
+* `node --check app.js` - пройдено;
+* `node --check service-worker.js` - пройдено;
+* `node --check *.js scripts/*.js` в PowerShell не раскрыл wildcard для `node`, поэтому выполнена эквивалентная пофайловая проверка всех корневых `*.js` и `scripts/*.js` - пройдено;
+* прямые `npm run lint`, `npm test`, `npm run build` и `npm run check:dist` через `npm.ps1` заблокированы локальной PowerShell execution policy, те же команды через `npm.cmd` выполнены успешно;
+* `npm.cmd run lint` - пройдено;
+* `npm.cmd test` - пройдено, 257/257 тестов;
+* `npm.cmd run build` - пройдено, `dist/` пересобран;
+* `npm.cmd run check:dist` - пройдено, source и `dist/` синхронизированы.
+
 ## 120. UX-чистка карточки упражнения на вкладке `Тренировка`
 
 Что изменено:

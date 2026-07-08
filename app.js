@@ -926,9 +926,13 @@ function hasStrengthProgressNoNewProgress(analytics, categoryId = "") {
   return !isStrengthProgressAnalysisBetter(latestComparableEntry.analysis, bestBeforeLatest.analysis);
 }
 
+function hasComparableStrengthProgressBaseline(analytics) {
+  const comparableEntries = Array.isArray(analytics && analytics.comparableEntries) ? analytics.comparableEntries : [];
+  return comparableEntries.length >= 2;
+}
+
 function getStrengthProgressWeightText(analytics, categoryId = "") {
-  const hasBaseline = Boolean(analytics && analytics.startEntry && analytics.bestEntry);
-  if (!hasBaseline) {
+  if (!hasComparableStrengthProgressBaseline(analytics)) {
     return "Прогресс веса: недостаточно данных";
   }
 
@@ -948,8 +952,7 @@ function getStrengthProgressWeightText(analytics, categoryId = "") {
 }
 
 function getStrengthProgressRepsText(analytics) {
-  const hasBaseline = Boolean(analytics && analytics.startEntry && analytics.bestEntry);
-  if (!hasBaseline) {
+  if (!hasComparableStrengthProgressBaseline(analytics)) {
     return "Прогресс по повторам: недостаточно данных";
   }
 
