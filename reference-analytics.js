@@ -1,3 +1,5 @@
+const FAILED_WEIGHT_ATTEMPT_REP_SUM_RATIO = 0.6;
+
 function getSetProfileAnalysisSets(sets, plannedSets) {
   const sourceSets = Array.isArray(sets) ? sets : [];
   const normalizedPlannedSets = Number.isInteger(plannedSets) && plannedSets > 0 ? plannedSets : sourceSets.length;
@@ -43,6 +45,13 @@ function analyzeSetProfile(sets, plannedSets, repRange) {
       anchorWeight: 0,
       repSum: 0,
       firstReps: 0,
+      workingSetCount: 0,
+      belowMinCount: 0,
+      hasBelowSoftFloor: false,
+      hasSharpDrop: false,
+      rangeStatus: "below_range",
+      isValidPerformance: false,
+      isComparablePerformance: false,
       isWorking: false
     };
   }
@@ -54,36 +63,44 @@ function analyzeSetProfile(sets, plannedSets, repRange) {
   const hasSharpDrop = hasSharpSetProfileDrop(repsList, bounds);
   const anchorWeight = profileSets[0].weight;
   const repSum = repsList.reduce((total, reps) => total + reps, 0);
+  const workingSetCount = profileSets.length;
+  const hasPositiveWeight = profileSets.some((set) => set.weight > 0);
+  const rangeStatus = firstReps > bounds.maxReps ? "above_range" : belowMinCount > 0 ? "below_range" : "in_range";
+  const isValidPerformance = hasPositiveWeight;
+  const isComparablePerformance = isValidPerformance && anchorWeight > 0;
+  const baseAnalysis = {
+    bounds,
+    anchorWeight,
+    repSum,
+    firstReps,
+    workingSetCount,
+    belowMinCount,
+    hasBelowSoftFloor,
+    hasSharpDrop,
+    rangeStatus,
+    isValidPerformance,
+    isComparablePerformance
+  };
 
   if (firstReps > bounds.maxReps) {
     return {
+      ...baseAnalysis,
       status: "light",
-      bounds,
-      anchorWeight,
-      repSum,
-      firstReps,
       isWorking: false
     };
   }
 
   if (firstReps < bounds.minReps || belowMinCount >= 2 || hasBelowSoftFloor || hasSharpDrop) {
     return {
+      ...baseAnalysis,
       status: "heavy",
-      bounds,
-      anchorWeight,
-      repSum,
-      firstReps,
       isWorking: false
     };
   }
 
   return {
+    ...baseAnalysis,
     status: "working",
-    bounds,
-    anchorWeight,
-    repSum,
-    firstReps,
-    workingSetCount: profileSets.length,
     isWorking: true
   };
 }
@@ -225,14 +242,56 @@ function getExerciseReferenceEntriesForContext(context, source = completedWorkou
 }
 
 function getComparableReferenceEntries(entries) {
-  const workingEntries = Array.isArray(entries) ? entries.filter((entry) => entry.analysis.isWorking) : [];
-  const fullWorkingEntries = workingEntries.filter((entry) => entry.isFullProfile);
-  return fullWorkingEntries.length > 0 ? fullWorkingEntries : workingEntries;
+  const validEntries = Array.isArray(entries)
+    ? entries.filter((entry) => entry && entry.analysis && entry.analysis.isComparablePerformance)
+    : [];
+  const fullValidEntries = validEntries.filter((entry) => entry.isFullProfile);
+  return fullValidEntries.length > 0 ? fullValidEntries : validEntries;
 }
 
 function getBestDisplayReferenceEntry(entries) {
   const displayEntries = Array.isArray(entries) ? entries : [];
   return displayEntries.length > 0 ? [...displayEntries].sort(compareWorkingProfileEntries)[0] : null;
+}
+
+function isFailedReferenceWeightAttempt(entry, bestEntry) {
+  if (!entry || !entry.analysis || !bestEntry || !bestEntry.analysis) {
+    return false;
+  }
+
+  const entryAnalysis = entry.analysis;
+  const bestAnalysis = bestEntry.analysis;
+  if (entryAnalysis.anchorWeight <= bestAnalysis.anchorWeight) {
+    return false;
+  }
+
+  const repSumRatio = bestAnalysis.repSum > 0 ? entryAnalysis.repSum / bestAnalysis.repSum : 1;
+  return (
+    entryAnalysis.hasBelowSoftFloor ||
+    entryAnalysis.hasSharpDrop ||
+    repSumRatio < FAILED_WEIGHT_ATTEMPT_REP_SUM_RATIO
+  );
+}
+
+function getEstablishedReferenceEntrySummary(entries) {
+  const comparableEntries = Array.isArray(entries) ? entries : [];
+  const establishedEntries = [];
+  const failedAttemptEntries = [];
+
+  [...comparableEntries].sort((left, right) => left.timestamp - right.timestamp).forEach((entry) => {
+    const bestEstablishedEntry = establishedEntries.length > 0 ? [...establishedEntries].sort(compareWorkingProfileEntries)[0] : null;
+    if (bestEstablishedEntry && isFailedReferenceWeightAttempt(entry, bestEstablishedEntry)) {
+      failedAttemptEntries.push(entry);
+      return;
+    }
+
+    establishedEntries.push(entry);
+  });
+
+  return {
+    establishedEntries,
+    failedAttemptEntries
+  };
 }
 
 function getExerciseReferenceAnalytics(context, cycle = activeCycle, source = completedWorkouts) {
@@ -246,12 +305,18 @@ function getExerciseReferenceAnalytics(context, cycle = activeCycle, source = co
       entries: [],
       displayEntries: [],
       comparableEntries: [],
+      establishedEntries: [],
+      failedAttemptEntries: [],
       previousEntry: null,
       bestEntry: null,
       startEntry: null,
       firstDisplayEntry: null,
       previousDisplayEntry: null,
       bestDisplayEntry: null,
+      bestComparableEntry: null,
+      startComparableEntry: null,
+      bestEstablishedEntry: null,
+      latestFailedAttemptEntry: null,
       previousText: "данных нет",
       bestText: "Недостаточно рабочего профиля для сравнения",
       startText: "Недостаточно рабочего профиля для сравнения",
@@ -264,11 +329,16 @@ function getExerciseReferenceAnalytics(context, cycle = activeCycle, source = co
   const firstDisplayEntry = entries.length > 0 ? [...entries].sort((left, right) => left.timestamp - right.timestamp)[0] : null;
   const bestDisplayEntry = getBestDisplayReferenceEntry(entries);
   const comparableEntries = getComparableReferenceEntries(entries);
+  const establishedSummary = getEstablishedReferenceEntrySummary(comparableEntries);
+  const establishedEntries = establishedSummary.establishedEntries;
+  const failedAttemptEntries = establishedSummary.failedAttemptEntries;
   const hasComparableBaseline = comparableEntries.length >= 2;
-  const bestComparableEntry = comparableEntries.length > 0 ? [...comparableEntries].sort(compareWorkingProfileEntries)[0] : null;
+  const bestComparableEntry = establishedEntries.length > 0 ? [...establishedEntries].sort(compareWorkingProfileEntries)[0] : null;
   const startComparableEntry = comparableEntries.length > 0 ? [...comparableEntries].sort((left, right) => left.timestamp - right.timestamp)[0] : null;
   const bestEntry = hasComparableBaseline ? bestComparableEntry : bestDisplayEntry;
   const startEntry = hasComparableBaseline ? startComparableEntry : firstDisplayEntry;
+  const latestFailedAttemptEntry =
+    failedAttemptEntries.length > 0 ? [...failedAttemptEntries].sort((left, right) => right.timestamp - left.timestamp)[0] : null;
   const taskBounds = previousEntry && previousEntry.analysis && previousEntry.analysis.bounds ? previousEntry.analysis.bounds : bounds;
 
   return {
@@ -278,6 +348,8 @@ function getExerciseReferenceAnalytics(context, cycle = activeCycle, source = co
     entries,
     displayEntries: entries,
     comparableEntries,
+    establishedEntries,
+    failedAttemptEntries,
     previousEntry,
     bestEntry,
     startEntry,
@@ -286,6 +358,8 @@ function getExerciseReferenceAnalytics(context, cycle = activeCycle, source = co
     bestDisplayEntry,
     bestComparableEntry,
     startComparableEntry,
+    bestEstablishedEntry: bestComparableEntry,
+    latestFailedAttemptEntry,
     previousText: previousEntry ? previousEntry.profile : "данных нет",
     bestText: bestEntry ? bestEntry.profile : "Недостаточно рабочего профиля для сравнения",
     startText: startEntry ? startEntry.profile : "Недостаточно рабочего профиля для сравнения",

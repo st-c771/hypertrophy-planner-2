@@ -794,12 +794,17 @@ function isStrengthProgressAnalysisBetter(leftAnalysis, rightAnalysis) {
 }
 
 function getLatestComparableStrengthProgressEntry(analytics) {
-  const comparableEntries = Array.isArray(analytics && analytics.comparableEntries) ? analytics.comparableEntries : [];
-  if (!comparableEntries.length) {
+  const establishedEntries = Array.isArray(analytics && analytics.establishedEntries) ? analytics.establishedEntries : [];
+  const sourceEntries = establishedEntries.length > 0
+    ? establishedEntries
+    : Array.isArray(analytics && analytics.comparableEntries)
+      ? analytics.comparableEntries
+      : [];
+  if (!sourceEntries.length) {
     return null;
   }
 
-  return [...comparableEntries].sort((left, right) => right.timestamp - left.timestamp)[0] || null;
+  return [...sourceEntries].sort((left, right) => right.timestamp - left.timestamp)[0] || null;
 }
 
 function getStrengthProgressWeightIncreaseWord(count) {
@@ -823,12 +828,17 @@ function getStrengthProgressWeightIncreaseWord(count) {
 }
 
 function getStrengthProgressEstablishedWeightChain(analytics) {
-  const comparableEntries = Array.isArray(analytics && analytics.comparableEntries) ? analytics.comparableEntries : [];
-  if (!comparableEntries.length) {
+  const establishedEntries = Array.isArray(analytics && analytics.establishedEntries) ? analytics.establishedEntries : [];
+  const sourceEntries = establishedEntries.length > 0
+    ? establishedEntries
+    : Array.isArray(analytics && analytics.comparableEntries)
+      ? analytics.comparableEntries
+      : [];
+  if (!sourceEntries.length) {
     return [];
   }
 
-  const sortedEntries = [...comparableEntries].sort((left, right) => left.timestamp - right.timestamp);
+  const sortedEntries = [...sourceEntries].sort((left, right) => left.timestamp - right.timestamp);
   const weights = [];
 
   sortedEntries.forEach((entry) => {
@@ -878,14 +888,11 @@ function getVisibleStrengthProgressSummaryItems(summaryItems) {
 
 function hasStrengthProgressFailedHeavierAttempt(analytics) {
   const previousEntry = analytics && analytics.previousEntry;
-  const bestEntry = analytics && analytics.bestEntry;
+  const latestFailedAttemptEntry = analytics && analytics.latestFailedAttemptEntry;
   return Boolean(
     previousEntry &&
-      previousEntry.analysis &&
-      previousEntry.analysis.status === "heavy" &&
-      bestEntry &&
-      bestEntry.analysis &&
-      previousEntry.analysis.anchorWeight > bestEntry.analysis.anchorWeight
+      latestFailedAttemptEntry &&
+      previousEntry === latestFailedAttemptEntry
   );
 }
 
@@ -894,7 +901,12 @@ function getStrengthProgressFailedAttemptText(analytics, categoryId) {
     return "";
   }
 
-  const failedWeight = toNumber(analytics && analytics.previousEntry && analytics.previousEntry.analysis && analytics.previousEntry.analysis.anchorWeight);
+  const failedWeight = toNumber(
+    analytics &&
+      analytics.latestFailedAttemptEntry &&
+      analytics.latestFailedAttemptEntry.analysis &&
+      analytics.latestFailedAttemptEntry.analysis.anchorWeight
+  );
   if (failedWeight !== null && failedWeight > 0) {
     return `${formatWeight(failedWeight)} кг не закрепились`;
   }
@@ -912,8 +924,13 @@ function hasStrengthProgressNoNewProgress(analytics, categoryId = "") {
     return false;
   }
 
-  const comparableEntries = Array.isArray(analytics && analytics.comparableEntries) ? analytics.comparableEntries : [];
-  const previousComparableEntries = comparableEntries.filter((entry) => entry !== latestComparableEntry);
+  const establishedEntries = Array.isArray(analytics && analytics.establishedEntries) ? analytics.establishedEntries : [];
+  const sourceEntries = establishedEntries.length > 0
+    ? establishedEntries
+    : Array.isArray(analytics && analytics.comparableEntries)
+      ? analytics.comparableEntries
+      : [];
+  const previousComparableEntries = sourceEntries.filter((entry) => entry !== latestComparableEntry);
   if (!previousComparableEntries.length) {
     return false;
   }

@@ -1,4 +1,32 @@
 # PROJECT_STATUS.md
+## 123. Фактические профили в Strength Progress без жёсткого фильтра repRange
+
+Что изменено:
+* `reference-analytics.js` разделяет фактическую валидность выполнения, статус относительно диапазона повторений и закреплённые профили для сравнения прогресса;
+* профили выше диапазона и умеренно ниже диапазона теперь участвуют в `Силовом прогрессе`, если совпадает ключ `cycleId + templateId + slotId + selectedExerciseId` и есть валидные вес + повторы;
+* явно проваленная тяжёлая попытка определяется отдельно и не заменяет `Лучший рабочий профиль`, но остаётся видна как `Предыдущий раз`;
+* `app.js` использует закреплённые профили для `weight_up`, `reps_up`, цепочки повышения веса и `no_new_progress`;
+* AI-export автоматически получает исправленные `category`, `weightProgressText`, `repsProgressText`, `bestProfile` и задачу через общий analytics path без новых полей экспорта.
+
+Что специально не менялось:
+* HTML, CSS, responsive design, DOM-структура, пользовательские подписи и порядок блоков не менялись;
+* `completedWorkouts` schema, localStorage keys, export/import schema, `activeCycle`, `exerciseLibrary`, workout templates, `plannedSets` и replacement logic не менялись;
+* внешний JSON из телефона использовался только как read-only пример и не добавлялся в проект.
+
+Документация:
+* `README.md` и `docs/MASTER_ARCHITECTURE.md` точечно уточняют, что repRange больше не является жёстким фильтром фактического прогресса;
+* `service-worker.js` поднят до `hypertrophy-pwa-v39`, список assets не менялся.
+
+Проверки:
+* `node --check reference-analytics.js` — пройдено;
+* `node --check app.js` — пройдено;
+* `node --check ai-export.js` — пройдено;
+* `node --check service-worker.js` — пройдено;
+* `npm.cmd run lint` — пройдено;
+* `npm.cmd test` — пройдено, 268 тестов;
+* `npm.cmd run build` — пройдено;
+* `npm.cmd run check:dist` — пройдено.
+
 ## 122. Display/comparable-профили в силовом прогрессе
 
 Что изменено:
