@@ -265,10 +265,21 @@ function isFailedReferenceWeightAttempt(entry, bestEntry) {
     return false;
   }
 
+  if (entryAnalysis.belowMinCount === 0) {
+    return false;
+  }
+
+  if (entryAnalysis.belowMinCount === 1 && !entryAnalysis.hasBelowSoftFloor) {
+    return false;
+  }
+
   const repSumRatio = bestAnalysis.repSum > 0 ? entryAnalysis.repSum / bestAnalysis.repSum : 1;
+  const increasedRepeatedBelowRangeSets =
+    entryAnalysis.belowMinCount >= 2 && entryAnalysis.belowMinCount > bestAnalysis.belowMinCount;
+
   return (
     entryAnalysis.hasBelowSoftFloor ||
-    entryAnalysis.hasSharpDrop ||
+    increasedRepeatedBelowRangeSets ||
     repSumRatio < FAILED_WEIGHT_ATTEMPT_REP_SUM_RATIO
   );
 }
